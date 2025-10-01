@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/openai-models-list-v1.json",
+  "title": "OpenAI API — Models: List",
+  "description": "JSON Schema for the response of the OpenAI Models List endpoint (GET /v1/models). Includes a permissive Model object definition to accommodate undocumented/forward-compatible fields.",
+  "type": "object",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/ModelListResponse"
+    }
+  ],
+  "$defs": {
+    "Model": {
+      "type": "object",
+      "description": "A model descriptor.",
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The model identifier."
+        },
+        "object": {
+          "type": "string",
+          "const": "model"
+        },
+        "created": {
+          "type": "integer",
+          "description": "Unix timestamp when the model was created."
+        },
+        "owned_by": {
+          "type": "string",
+          "description": "Model owner (e.g., 'openai', your org id)."
+        },
+        "permission": {
+          "type": "array",
+          "description": "Legacy field: model permissions array.",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "permissions": {
+          "type": "array",
+          "description": "Some specs/libraries expose 'permissions' instead of 'permission'.",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "root": {
+          "type": "string"
+        },
+        "parent": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "archived": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "capabilities": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "status": {
+          "type": "string"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "object"
+      ]
+    },
+    "ModelListResponse": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "object": {
+          "type": "string",
+          "const": "list"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Model"
+          }
+        }
+      },
+      "required": [
+        "object",
+        "data"
+      ]
+    }
+  },
+  "examples": [
+    {
+      "object": "list",
+      "data": [
+        {
+          "id": "gpt-4o-mini",
+          "object": "model",
+          "created": 1719446400,
+          "owned_by": "openai"
+        },
+        {
+          "id": "gpt-5",
+          "object": "model",
+          "created": 1751328000,
+          "owned_by": "openai"
+        }
+      ]
+    }
+  ]
+}

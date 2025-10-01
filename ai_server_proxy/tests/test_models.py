@@ -2,7 +2,8 @@ import pytest
 from pydantic import ValidationError
 from ai_server_proxy.models.chat import (
     ChatCompletionRequest, ChatCompletionResponse, CompletionChunk,
-    Message, Role, Choice, Usage, Delta, CompletionChunkChoice, ErrorResponse, ErrorType
+    Message, Role, Choice, Usage, Delta, CompletionChunkChoice, ErrorResponse, ErrorType,
+    Model, ModelListResponse
 )
 
 
@@ -115,3 +116,33 @@ def test_error_response():
     }
     err = ErrorResponse(**data)
     assert err.error["type"] == "auth_error"
+
+
+def test_model():
+    data = {
+        "id": "gpt-4o-mini",
+        "object": "model",
+        "created": 1719446400,
+        "owned_by": "openai"
+    }
+    model = Model(**data)
+    assert model.id == "gpt-4o-mini"
+    assert model.object == "model"
+
+
+def test_model_list_response():
+    data = {
+        "object": "list",
+        "data": [
+            {
+                "id": "gpt-4o-mini",
+                "object": "model",
+                "created": 1719446400,
+                "owned_by": "openai"
+            }
+        ]
+    }
+    resp = ModelListResponse(**data)
+    assert resp.object == "list"
+    assert len(resp.data) == 1
+    assert resp.data[0].id == "gpt-4o-mini"
