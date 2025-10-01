@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Union, Literal
 from pydantic import BaseModel, Field, ConfigDict
 
 from .common import Logprobs, Usage
@@ -10,7 +10,7 @@ class CompletionChoice(BaseModel):
     text: str
     index: int = Field(..., ge=0)
     logprobs: Optional[Logprobs] = None
-    finish_reason: Optional[str] = Field(None, enum=["stop", "length", "content_filter", None])
+    finish_reason: Optional[Union[Literal["stop"], Literal["length"], Literal["content_filter"]]] = None
 
 
 class CompletionChoiceChunk(BaseModel):
@@ -46,7 +46,7 @@ class CompletionResponse(BaseModel):
     model_config = ConfigDict(extra='allow')
 
     id: str
-    object: str = Field(..., const="text_completion")
+    object: Literal["text_completion"]
     created: int
     model: str
     choices: List[CompletionChoice]
@@ -57,7 +57,7 @@ class CompletionChunkLegacy(BaseModel):
     model_config = ConfigDict(extra='allow')
 
     id: str
-    object: str = Field(..., enum=["text_completion", "text_completion.chunk"])
+    object: Union[Literal["text_completion"], Literal["text_completion.chunk"]]
     created: int
     model: str
     choices: List[CompletionChoiceChunk]

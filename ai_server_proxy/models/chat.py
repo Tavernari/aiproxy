@@ -1,5 +1,5 @@
-from typing import Any, Dict, List, Optional, Union
-from pydantic import BaseModel, Field, ConfigDict
+from typing import Any, Dict, List, Optional, Union, Literal
+from pydantic import BaseModel, Field, ConfigDict, RootModel
 from enum import Enum
 
 from .common import Usage
@@ -14,16 +14,16 @@ class Role(str, Enum):
 
 class ImageURL(BaseModel):
     url: str = Field(..., format="uri")
-    detail: Optional[str] = Field(None, enum=["low", "high", "auto"])
+    detail: Optional[Union[Literal["low"], Literal["high"], Literal["auto"]]] = None
 
 
 class TextPart(BaseModel):
-    type: str = Field(..., const="text")
+    type: Literal["text"]
     text: str
 
 
 class ImagePart(BaseModel):
-    type: str = Field(..., const="image_url")
+    type: Literal["image_url"]
     image_url: ImageURL
 
 
@@ -31,7 +31,7 @@ Content = Union[str, List[Union[TextPart, ImagePart]]]
 
 
 class ToolDefinition(BaseModel):
-    type: str = Field(..., const="function")
+    type: Literal["function"]
     function: Dict[str, Any]  # name, description, parameters
 
 
@@ -40,7 +40,7 @@ ToolChoice = Union[str, Dict[str, Any]]  # "auto", "none", or {type: "function",
 
 class ToolCall(BaseModel):
     id: str
-    type: str = Field(..., const="function")
+    type: Literal["function"]
     function: Dict[str, Any]  # name, arguments (string)
 
 
@@ -54,8 +54,8 @@ class Message(BaseModel):
     tool_calls: Optional[List[ToolCall]] = None
 
 
-class ResponseFormat(BaseModel):
-    __root__: Union[Dict[str, Any], Dict[str, Any]]  # json_object or json_schema
+class ResponseFormat(RootModel[Union[Dict[str, Any], Dict[str, Any]]]):
+    pass  # json_object or json_schema
 
 
 class StreamOptions(BaseModel):
@@ -93,7 +93,7 @@ class Choice(BaseModel):
 
     index: int = Field(..., ge=0)
     message: Message
-    finish_reason: Optional[str] = Field(None, enum=["stop", "length", "tool_calls", "content_filter", "error", "other"])
+    finish_reason: Optional[Union[Literal["stop"], Literal["length"], Literal["tool_calls"], Literal["content_filter"], Literal["error"], Literal["other"]]] = None
     logprobs: Optional[Dict[str, Any]] = None
 
 
@@ -112,7 +112,7 @@ class ChatCompletionResponse(BaseModel):
 class DeltaToolCall(BaseModel):
     index: Optional[int] = None
     id: Optional[str] = None
-    type: Optional[str] = Field(None, const="function")
+    type: Optional[Literal["function"]] = None
     function: Optional[Dict[str, Any]] = None  # name, arguments
 
 
@@ -129,7 +129,7 @@ class CompletionChunkChoice(BaseModel):
 
     index: int = Field(..., ge=0)
     delta: Delta
-    finish_reason: Optional[Union[str, type(None)]] = Field(None, enum=["stop", "length", "tool_calls", "content_filter", "error", None])
+    finish_reason: Optional[Union[Literal["stop"], Literal["length"], Literal["tool_calls"], Literal["content_filter"], Literal["error"]]] = None
     logprobs: Optional[Dict[str, Any]] = None
 
 

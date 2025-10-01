@@ -1,12 +1,12 @@
-from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, Field, ConfigDict
+from typing import Any, Dict, List, Optional, Literal
+from pydantic import BaseModel, ConfigDict
 
 
 class Model(BaseModel):
     model_config = ConfigDict(extra='allow')
 
     id: str
-    object: str = Field(..., const="model")
+    object: Literal["model"]
     created: Optional[int] = None
     owned_by: Optional[str] = None
     permission: Optional[List[Dict[str, Any]]] = None
@@ -23,5 +23,5 @@ class Model(BaseModel):
 class ModelListResponse(BaseModel):
     model_config = ConfigDict(extra='allow')
 
-    object: str = Field(..., const="list")
+    object: Literal["list"]
     data: List[Model]
