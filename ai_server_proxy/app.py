@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException, Request, Header
 from fastapi.responses import JSONResponse, StreamingResponse
 import uuid
 from typing import Optional
-from ai_server_proxy.models.chat import ChatCompletionRequest, ModelListResponse, CompletionRequest, CompletionResponse, CompletionChunkLegacy, ErrorResponse, ErrorType
+from ai_server_proxy.models import ChatCompletionRequest, ModelListResponse, CompletionRequest, CompletionResponse, CompletionChunkLegacy, ErrorResponse, ErrorType
 from ai_server_proxy.runtime.context import RequestContext
 from ai_server_proxy.sdk.registry import registry
 from ai_server_proxy.settings import get_settings

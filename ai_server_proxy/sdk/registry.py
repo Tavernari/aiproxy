@@ -1,5 +1,5 @@
 from typing import Callable, Dict, Optional, Union, AsyncIterator, Awaitable
-from ai_server_proxy.models.chat import ChatCompletionRequest, ChatCompletionResponse, CompletionChunk, ModelListResponse, CompletionRequest, CompletionResponse, CompletionChunkLegacy
+from ai_server_proxy.models import ChatCompletionRequest, ChatCompletionResponse, CompletionChunk, ModelListResponse, CompletionRequest, CompletionResponse, CompletionChunkLegacy
 from ai_server_proxy.runtime.context import RequestContext
 
 

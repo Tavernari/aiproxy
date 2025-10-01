@@ -1,6 +1,6 @@
 import pytest
 from pydantic import ValidationError
-from ai_server_proxy.models.chat import (
+from ai_server_proxy.models import (
     ChatCompletionRequest, ChatCompletionResponse, CompletionChunk,
     Message, Role, Choice, Usage, Delta, CompletionChunkChoice, ErrorResponse, ErrorType,
     Model, ModelListResponse, CompletionRequest, CompletionResponse, CompletionChoice, Logprobs, CompletionChunkLegacy

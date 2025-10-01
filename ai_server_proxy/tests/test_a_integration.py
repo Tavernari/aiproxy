@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from ai_server_proxy.app import app
 from ai_server_proxy.sdk.decorators import chat_completion_handler, models_list_handler, completion_handler
-from ai_server_proxy.models.chat import ChatCompletionResponse, Choice, Usage, Message, Role, ChatCompletionRequest, ModelListResponse, Model, CompletionRequest, CompletionResponse, CompletionChoice
+from ai_server_proxy.models import ChatCompletionResponse, Choice, Usage, Message, Role, ChatCompletionRequest, ModelListResponse, Model, CompletionRequest, CompletionResponse, CompletionChoice
 from ai_server_proxy.runtime.context import RequestContext
 
 @pytest.fixture(autouse=True)
