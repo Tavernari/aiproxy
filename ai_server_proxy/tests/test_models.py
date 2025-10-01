@@ -3,7 +3,7 @@ from pydantic import ValidationError
 from ai_server_proxy.models.chat import (
     ChatCompletionRequest, ChatCompletionResponse, CompletionChunk,
     Message, Role, Choice, Usage, Delta, CompletionChunkChoice, ErrorResponse, ErrorType,
-    Model, ModelListResponse
+    Model, ModelListResponse, CompletionRequest, CompletionResponse, CompletionChoice, Logprobs, CompletionChunkLegacy
 )
 
 
@@ -146,3 +146,55 @@ def test_model_list_response():
     assert resp.object == "list"
     assert len(resp.data) == 1
     assert resp.data[0].id == "gpt-4o-mini"
+
+
+def test_completion_request():
+    data = {
+        "model": "text-davinci-003",
+        "prompt": "Hello world"
+    }
+    req = CompletionRequest(**data)
+    assert req.model == "text-davinci-003"
+    assert req.prompt == "Hello world"
+
+
+def test_completion_response():
+    data = {
+        "id": "cmpl-abc123",
+        "object": "text_completion",
+        "created": 1677858242,
+        "model": "text-davinci-003",
+        "choices": [
+            {
+                "text": "Hello world",
+                "index": 0,
+                "finish_reason": "stop"
+            }
+        ],
+        "usage": {
+            "prompt_tokens": 5,
+            "completion_tokens": 2,
+            "total_tokens": 7
+        }
+    }
+    resp = CompletionResponse(**data)
+    assert resp.id == "cmpl-abc123"
+    assert resp.choices[0].text == "Hello world"
+
+
+def test_completion_chunk_legacy():
+    data = {
+        "id": "cmpl-abc123",
+        "object": "text_completion.chunk",
+        "created": 1677858242,
+        "model": "text-davinci-003",
+        "choices": [
+            {
+                "text": "He",
+                "index": 0,
+                "finish_reason": None
+            }
+        ]
+    }
+    chunk = CompletionChunkLegacy(**data)
+    assert chunk.choices[0].text == "He"

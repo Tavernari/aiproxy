@@ -184,5 +184,73 @@ class ModelListResponse(BaseModel):
     data: List[Model]
 
 
+class Logprobs(BaseModel):
+    model_config = ConfigDict(extra='allow')
+
+    tokens: Optional[List[str]] = None
+    token_logprobs: Optional[List[Optional[float]]] = None
+    top_logprobs: Optional[List[Optional[Dict[str, float]]]] = None
+    text_offset: Optional[List[int]] = None
+
+
+class CompletionChoice(BaseModel):
+    model_config = ConfigDict(extra='allow')
+
+    text: str
+    index: int = Field(..., ge=0)
+    logprobs: Optional[Logprobs] = None
+    finish_reason: Optional[str] = Field(None, enum=["stop", "length", "content_filter", None])
+
+
+class CompletionChoiceChunk(BaseModel):
+    model_config = ConfigDict(extra='allow')
+
+    text: Optional[str] = None
+    index: int = Field(..., ge=0)
+    logprobs: Optional[Dict[str, Any]] = None
+    finish_reason: Optional[str] = None
+
+
+class CompletionRequest(BaseModel):
+    model: str
+    prompt: Union[str, List[str]]
+    suffix: Optional[str] = None
+    max_tokens: Optional[int] = Field(None, ge=1)
+    temperature: Optional[float] = Field(None, ge=0, le=2)
+    top_p: Optional[float] = Field(None, ge=0, le=1)
+    n: Optional[int] = Field(None, ge=1)
+    stream: bool = False
+    logprobs: Optional[int] = Field(None, ge=0)
+    echo: Optional[bool] = None
+    stop: Optional[Union[str, List[str]]] = None
+    presence_penalty: Optional[float] = Field(None, ge=-2, le=2)
+    frequency_penalty: Optional[float] = Field(None, ge=-2, le=2)
+    best_of: Optional[int] = Field(None, ge=1)
+    logit_bias: Optional[Dict[str, float]] = None  # values -100 to 100
+    user: Optional[str] = None
+    extra_params: Optional[Dict[str, Any]] = None
+
+
+class CompletionResponse(BaseModel):
+    model_config = ConfigDict(extra='allow')
+
+    id: str
+    object: str = Field(..., const="text_completion")
+    created: int
+    model: str
+    choices: List[CompletionChoice]
+    usage: Optional[Usage] = None
+
+
+class CompletionChunkLegacy(BaseModel):
+    model_config = ConfigDict(extra='allow')
+
+    id: str
+    object: str = Field(..., enum=["text_completion", "text_completion.chunk"])
+    created: int
+    model: str
+    choices: List[CompletionChoiceChunk]
+
+
 class ErrorResponse(BaseModel):
     error: Dict[str, Any]  # As per spec: type, message, request_id, provider, code

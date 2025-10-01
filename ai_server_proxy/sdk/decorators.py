@@ -13,3 +13,10 @@ def models_list_handler():
         registry.register_models(func)
         return func
     return decorator
+
+
+def completion_handler():
+    def decorator(func):
+        registry.register_completion(func)
+        return func
+    return decorator

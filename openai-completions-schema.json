@@ -1,0 +1,359 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/openai-completions-v1.json",
+  "title": "OpenAI Completions API — JSON Schema (Requests, Responses, Streaming)",
+  "description": "Schema for the legacy/text Completions API. Includes request, non-streaming response, and streaming chunk payloads. Intended for validation and proxy interop.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/CompletionRequest"
+    },
+    {
+      "$ref": "#/$defs/CompletionResponse"
+    },
+    {
+      "$ref": "#/$defs/CompletionChunk"
+    }
+  ],
+  "$defs": {
+    "CompletionRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "prompt": {
+          "description": "Input prompt.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          ]
+        },
+        "suffix": {
+          "type": "string",
+          "description": "Optional text to append after completion (insert mode)."
+        },
+        "max_tokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "temperature": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "top_p": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "stream": {
+          "type": "boolean",
+          "default": false
+        },
+        "logprobs": {
+          "description": "Include log probabilities on the most likely tokens, as well as the chosen tokens.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "echo": {
+          "type": "boolean",
+          "description": "Echo back the prompt in addition to the completion."
+        },
+        "stop": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          ]
+        },
+        "presence_penalty": {
+          "type": "number",
+          "minimum": -2,
+          "maximum": 2
+        },
+        "frequency_penalty": {
+          "type": "number",
+          "minimum": -2,
+          "maximum": 2
+        },
+        "best_of": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Generates multiple server-side candidates and returns the best (higher cost)."
+        },
+        "logit_bias": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100
+          }
+        },
+        "user": {
+          "type": "string"
+        },
+        "extra_params": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "model",
+        "prompt"
+      ]
+    },
+    "Logprobs": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "tokens": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "token_logprobs": {
+          "type": "array",
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "top_logprobs": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "text_offset": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "CompletionChoice": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "logprobs": {
+          "$ref": "#/$defs/Logprobs"
+        },
+        "finish_reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "stop",
+            "length",
+            "content_filter",
+            "null",
+            null
+          ]
+        }
+      },
+      "required": [
+        "text",
+        "index"
+      ]
+    },
+    "Usage": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "prompt_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "completion_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_tokens": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "CompletionResponse": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "object": {
+          "type": "string",
+          "const": "text_completion"
+        },
+        "created": {
+          "type": "integer"
+        },
+        "model": {
+          "type": "string"
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompletionChoice"
+          }
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        }
+      },
+      "required": [
+        "id",
+        "object",
+        "created",
+        "model",
+        "choices"
+      ]
+    },
+    "CompletionChoiceChunk": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "logprobs": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "finish_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "index"
+      ]
+    },
+    "CompletionChunk": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "object": {
+          "type": "string",
+          "enum": [
+            "text_completion",
+            "text_completion.chunk"
+          ]
+        },
+        "created": {
+          "type": "integer"
+        },
+        "model": {
+          "type": "string"
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompletionChoiceChunk"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "object",
+        "created",
+        "model",
+        "choices"
+      ]
+    }
+  },
+  "examples": [
+    {
+      "id": "cmpl-abc123",
+      "object": "text_completion",
+      "created": 1677858242,
+      "model": "text-davinci-003",
+      "choices": [
+        {
+          "text": "Hello world",
+          "index": 0,
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 5,
+        "completion_tokens": 2,
+        "total_tokens": 7
+      }
+    },
+    {
+      "id": "cmpl-abc123",
+      "object": "text_completion",
+      "created": 1677858242,
+      "model": "text-davinci-003",
+      "choices": [
+        {
+          "text": "He",
+          "index": 0,
+          "logprobs": null,
+          "finish_reason": null
+        }
+      ]
+    }
+  ]
+}
