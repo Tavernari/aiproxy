@@ -3,8 +3,8 @@ os.environ.setdefault("PROXY_API_KEY", "test_key")
 import pytest
 from fastapi.testclient import TestClient
 from ai_server_proxy.app import app
-from ai_server_proxy.sdk.decorators import chat_completion_handler
-from ai_server_proxy.models.chat import ChatCompletionResponse, Choice, Usage, Message, Role, ChatCompletionRequest
+from ai_server_proxy.sdk.decorators import chat_completion_handler, models_list_handler
+from ai_server_proxy.models.chat import ChatCompletionResponse, Choice, Usage, Message, Role, ChatCompletionRequest, ModelListResponse, Model
 from ai_server_proxy.runtime.context import RequestContext
 
 @pytest.fixture(autouse=True)
@@ -29,6 +29,16 @@ async def real_handler(request: ChatCompletionRequest, ctx: RequestContext) -> C
         usage=Usage(prompt_tokens=10, completion_tokens=5, total_tokens=15)
     )
 
+@models_list_handler()
+async def models_handler(ctx: RequestContext) -> ModelListResponse:
+    return ModelListResponse(
+        object="list",
+        data=[
+            Model(id="gpt-4o-mini", object="model", created=1719446400, owned_by="openai"),
+            Model(id="gpt-5", object="model", created=1751328000, owned_by="openai")
+        ]
+    )
+
 def test_full_integration_non_stream():
     client = TestClient(app)
     response = client.post(
@@ -43,5 +53,20 @@ def test_full_integration_non_stream():
     data = response.json()
     assert data["id"] == "test-id"
     assert data["choices"][0]["message"]["content"] == "Hello from real handler!"
+    assert "x-request-id" in response.headers
+    assert response.headers["x-proxy-version"] == "0.1"
+
+
+def test_models_list_integration():
+    client = TestClient(app)
+    response = client.get(
+        "/v1/openai/models",
+        headers={"Authorization": "Bearer test_key"}
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["object"] == "list"
+    assert len(data["data"]) == 2
+    assert data["data"][0]["id"] == "gpt-4o-mini"
     assert "x-request-id" in response.headers
     assert response.headers["x-proxy-version"] == "0.1"
