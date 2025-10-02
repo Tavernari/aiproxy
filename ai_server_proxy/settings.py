@@ -3,8 +3,6 @@ from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
-    proxy_api_key: str
-
     # Optional CORS allowlist
     cors_origins: List[str] = []
 

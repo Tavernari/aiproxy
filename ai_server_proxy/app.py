@@ -6,6 +6,7 @@ from ai_server_proxy.models import ChatCompletionRequest, ModelListResponse, Com
 from ai_server_proxy.runtime.context import RequestContext
 from ai_server_proxy.sdk.registry import registry
 from ai_server_proxy.settings import get_settings
+import ai_server_proxy.test
 app = FastAPI(title="AI Proxy", version="0.1")
 
 @app.get("/healthz")
@@ -79,14 +80,6 @@ async def chat_completions_path(
         })
         raise HTTPException(401, detail=error.model_dump())
     token = authorization[7:]
-    if token != settings.proxy_api_key:
-        error = ErrorResponse(error={
-            "type": ErrorType.AUTH_ERROR,
-            "message": "Invalid API key",
-            "request_id": "",
-            "provider": provider
-        })
-        raise HTTPException(401, detail=error.model_dump())
 
     return await _handle_chat_completion(provider, body, request, x_end_user_id)
 
@@ -109,14 +102,6 @@ async def chat_completions_header(
         })
         raise HTTPException(401, detail=error.model_dump())
     token = authorization[7:]
-    if token != settings.proxy_api_key:
-        error = ErrorResponse(error={
-            "type": ErrorType.AUTH_ERROR,
-            "message": "Invalid API key",
-            "request_id": "",
-            "provider": ""
-        })
-        raise HTTPException(401, detail=error.model_dump())
 
     if not x_provider:
         error = ErrorResponse(error={
@@ -179,14 +164,6 @@ async def models_list_path(
         })
         raise HTTPException(401, detail=error.model_dump())
     token = authorization[7:]
-    if token != settings.proxy_api_key:
-        error = ErrorResponse(error={
-            "type": ErrorType.AUTH_ERROR,
-            "message": "Invalid API key",
-            "request_id": "",
-            "provider": provider
-        })
-        raise HTTPException(401, detail=error.model_dump())
 
     return await _handle_models_list(provider, request, x_end_user_id)
 
@@ -209,14 +186,6 @@ async def models_list_header(
         })
         raise HTTPException(401, detail=error.model_dump())
     token = authorization[7:]
-    if token != settings.proxy_api_key:
-        error = ErrorResponse(error={
-            "type": ErrorType.AUTH_ERROR,
-            "message": "Invalid API key",
-            "request_id": "",
-            "provider": ""
-        })
-        raise HTTPException(401, detail=error.model_dump())
 
     if not x_provider:
         error = ErrorResponse(error={
@@ -287,14 +256,6 @@ async def completions_path(
         })
         raise HTTPException(401, detail=error.model_dump())
     token = authorization[7:]
-    if token != settings.proxy_api_key:
-        error = ErrorResponse(error={
-            "type": ErrorType.AUTH_ERROR,
-            "message": "Invalid API key",
-            "request_id": "",
-            "provider": provider
-        })
-        raise HTTPException(401, detail=error.model_dump())
 
     return await _handle_completion(provider, body, request, x_end_user_id)
 
@@ -318,14 +279,6 @@ async def completions_header(
         })
         raise HTTPException(401, detail=error.model_dump())
     token = authorization[7:]
-    if token != settings.proxy_api_key:
-        error = ErrorResponse(error={
-            "type": ErrorType.AUTH_ERROR,
-            "message": "Invalid API key",
-            "request_id": "",
-            "provider": ""
-        })
-        raise HTTPException(401, detail=error.model_dump())
 
     if not x_provider:
         error = ErrorResponse(error={
