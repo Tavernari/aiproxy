@@ -43,6 +43,7 @@ async def models_handler(ctx: RequestContext) -> ModelListResponse:
 async def completion_handler_func(request: CompletionRequest, ctx: RequestContext) -> CompletionResponse:
     return CompletionResponse(
         id="cmpl-test",
+        object="text_completion",
         created=1234567890,
         model=request.model,
         choices=[
@@ -58,7 +59,7 @@ async def completion_handler_func(request: CompletionRequest, ctx: RequestContex
 def test_full_integration_non_stream():
     client = TestClient(app)
     response = client.post(
-        "/v1/openai/chat/completions",
+        "/v1/chat/completions",
         json={
             "model": "gpt-3.5-turbo",
             "messages": [{"role": "user", "content": "Hello"}]
@@ -76,7 +77,7 @@ def test_full_integration_non_stream():
 def test_models_list_integration():
     client = TestClient(app)
     response = client.get(
-        "/v1/openai/models",
+        "/v1/models",
         headers={"Authorization": "Bearer test_key"}
     )
     assert response.status_code == 200
@@ -91,7 +92,7 @@ def test_models_list_integration():
 def test_completions_integration():
     client = TestClient(app)
     response = client.post(
-        "/v1/openai/completions",
+        "/v1/completions",
         json={
             "model": "text-davinci-003",
             "prompt": "Hello"

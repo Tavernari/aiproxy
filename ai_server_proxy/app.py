@@ -13,7 +13,7 @@ app = FastAPI(title="AI Proxy", version="0.1")
 def healthz():
     return {"status": "ok"}
 
-async def _handle_chat_completion(provider: str, body: ChatCompletionRequest, request: Request, x_end_user_id: Optional[str]):
+async def _handle_chat_completion(body: ChatCompletionRequest, request: Request, x_end_user_id: Optional[str]):
     # Limits
     settings = get_settings()
     if settings.max_max_tokens and body.max_tokens and body.max_tokens > settings.max_max_tokens:
@@ -21,7 +21,7 @@ async def _handle_chat_completion(provider: str, body: ChatCompletionRequest, re
             "type": ErrorType.VALIDATION_ERROR,
             "message": f"max_tokens {body.max_tokens} exceeds limit {settings.max_max_tokens}",
             "request_id": "",
-            "provider": provider
+            "provider": ""
         })
         raise HTTPException(400, detail=error.model_dump())
 
@@ -32,24 +32,27 @@ async def _handle_chat_completion(provider: str, body: ChatCompletionRequest, re
             "type": ErrorType.PROVIDER_ERROR,
             "message": f"no handler for chat completions",
             "request_id": "",
-            "provider": provider
+            "provider": ""
         })
         raise HTTPException(400, detail=error.model_dump())
 
     # Context
     request_id = str(uuid.uuid4())
-    ctx = RequestContext(request_id=request_id, provider=provider, tenant_id=x_end_user_id, headers=dict(request.headers))
+    ctx = RequestContext(request_id=request_id, provider="", tenant_id=x_end_user_id, headers=dict(request.headers))
 
     # Call handler
     try:
         result = await handler(body, ctx)
         headers = {"x-request-id": request_id, "x-proxy-version": "0.1"}
         if body.stream:
-            async def generate():
-                async for chunk in result:
-                    yield f"data: {chunk.json()}\n\n"
-                yield "data: [DONE]\n\n"
-            return StreamingResponse(generate(), media_type="text/event-stream", headers=headers)
+            if hasattr(result, '__aiter__'):
+                async def generate():
+                    async for chunk in result:
+                        yield f"data: {chunk.json()}\n\n"
+                    yield "data: [DONE]\n\n"
+                return StreamingResponse(generate(), media_type="text/event-stream", headers=headers)
+            else:
+                raise HTTPException(500, "Handler does not support streaming")
         else:
             return JSONResponse(result.model_dump(), headers=headers)
     except Exception as e:
@@ -57,37 +60,16 @@ async def _handle_chat_completion(provider: str, body: ChatCompletionRequest, re
             "type": ErrorType.INTERNAL_ERROR,
             "message": str(e),
             "request_id": request_id,
-            "provider": provider
+            "provider": ""
         })
         raise HTTPException(500, detail=error.model_dump())
 
-@app.post("/v1/{provider}/chat/completions")
-async def chat_completions_path(
-    provider: str,
-    body: ChatCompletionRequest,
-    request: Request,
-    authorization: Optional[str] = Header(None, alias="Authorization"),
-    x_end_user_id: Optional[str] = Header(None, alias="X-End-User-Id"),
-):
-    # Auth
-    settings = get_settings()
-    if not authorization or not authorization.startswith("Bearer "):
-        error = ErrorResponse(error={
-            "type": ErrorType.AUTH_ERROR,
-            "message": "Invalid authorization header",
-            "request_id": "",
-            "provider": provider
-        })
-        raise HTTPException(401, detail=error.model_dump())
-    token = authorization[7:]
 
-    return await _handle_chat_completion(provider, body, request, x_end_user_id)
 
 @app.post("/v1/chat/completions")
-async def chat_completions_header(
+async def chat_completions(
     body: ChatCompletionRequest,
     request: Request,
-    x_provider: Optional[str] = Header(None, alias="X-Provider"),
     authorization: Optional[str] = Header(None, alias="Authorization"),
     x_end_user_id: Optional[str] = Header(None, alias="X-End-User-Id"),
 ):
@@ -103,19 +85,10 @@ async def chat_completions_header(
         raise HTTPException(401, detail=error.model_dump())
     token = authorization[7:]
 
-    if not x_provider:
-        error = ErrorResponse(error={
-            "type": ErrorType.VALIDATION_ERROR,
-            "message": "provider not specified",
-            "request_id": "",
-            "provider": ""
-        })
-        raise HTTPException(400, detail=error.model_dump())
-
-    return await _handle_chat_completion(x_provider, body, request, x_end_user_id)
+    return await _handle_chat_completion(body, request, x_end_user_id)
 
 
-async def _handle_models_list(provider: str, request: Request, x_end_user_id: Optional[str]):
+async def _handle_models_list(request: Request, x_end_user_id: Optional[str]):
     # Get handler
     handler = registry.get_models_handler()
     if not handler:
@@ -123,13 +96,13 @@ async def _handle_models_list(provider: str, request: Request, x_end_user_id: Op
             "type": ErrorType.PROVIDER_ERROR,
             "message": f"no handler for models list",
             "request_id": "",
-            "provider": provider
+            "provider": ""
         })
         raise HTTPException(400, detail=error.model_dump())
 
     # Context
     request_id = str(uuid.uuid4())
-    ctx = RequestContext(request_id=request_id, provider=provider, tenant_id=x_end_user_id, headers=dict(request.headers))
+    ctx = RequestContext(request_id=request_id, provider="", tenant_id=x_end_user_id, headers=dict(request.headers))
 
     # Call handler
     try:
@@ -141,37 +114,17 @@ async def _handle_models_list(provider: str, request: Request, x_end_user_id: Op
             "type": ErrorType.INTERNAL_ERROR,
             "message": str(e),
             "request_id": request_id,
-            "provider": provider
+            "provider": ""
         })
         raise HTTPException(500, detail=error.model_dump())
 
 
-@app.get("/v1/{provider}/models")
-async def models_list_path(
-    provider: str,
-    request: Request,
-    authorization: Optional[str] = Header(None, alias="Authorization"),
-    x_end_user_id: Optional[str] = Header(None, alias="X-End-User-Id"),
-):
-    # Auth
-    settings = get_settings()
-    if not authorization or not authorization.startswith("Bearer "):
-        error = ErrorResponse(error={
-            "type": ErrorType.AUTH_ERROR,
-            "message": "Invalid authorization header",
-            "request_id": "",
-            "provider": provider
-        })
-        raise HTTPException(401, detail=error.model_dump())
-    token = authorization[7:]
 
-    return await _handle_models_list(provider, request, x_end_user_id)
 
 
 @app.get("/v1/models")
-async def models_list_header(
+async def models_list(
     request: Request,
-    x_provider: Optional[str] = Header(None, alias="X-Provider"),
     authorization: Optional[str] = Header(None, alias="Authorization"),
     x_end_user_id: Optional[str] = Header(None, alias="X-End-User-Id"),
 ):
@@ -187,19 +140,10 @@ async def models_list_header(
         raise HTTPException(401, detail=error.model_dump())
     token = authorization[7:]
 
-    if not x_provider:
-        error = ErrorResponse(error={
-            "type": ErrorType.VALIDATION_ERROR,
-            "message": "provider not specified",
-            "request_id": "",
-            "provider": ""
-        })
-        raise HTTPException(400, detail=error.model_dump())
-
-    return await _handle_models_list(x_provider, request, x_end_user_id)
+    return await _handle_models_list(request, x_end_user_id)
 
 
-async def _handle_completion(provider: str, body: CompletionRequest, request: Request, x_end_user_id: Optional[str]):
+async def _handle_completion(body: CompletionRequest, request: Request, x_end_user_id: Optional[str]):
     # Get handler
     handler = registry.get_completion_handler()
     if not handler:
@@ -207,24 +151,27 @@ async def _handle_completion(provider: str, body: CompletionRequest, request: Re
             "type": ErrorType.PROVIDER_ERROR,
             "message": f"no handler for completions",
             "request_id": "",
-            "provider": provider
+            "provider": ""
         })
         raise HTTPException(400, detail=error.model_dump())
 
     # Context
     request_id = str(uuid.uuid4())
-    ctx = RequestContext(request_id=request_id, provider=provider, tenant_id=x_end_user_id, headers=dict(request.headers))
+    ctx = RequestContext(request_id=request_id, provider="", tenant_id=x_end_user_id, headers=dict(request.headers))
 
     # Call handler
     try:
         result = await handler(body, ctx)
         headers = {"x-request-id": request_id, "x-proxy-version": "0.1"}
         if body.stream:
-            async def generate():
-                async for chunk in result:
-                    yield f"data: {chunk.json()}\n\n"
-                yield "data: [DONE]\n\n"
-            return StreamingResponse(generate(), media_type="text/event-stream", headers=headers)
+            if hasattr(result, '__aiter__'):
+                async def generate():
+                    async for chunk in result:
+                        yield f"data: {chunk.json()}\n\n"
+                    yield "data: [DONE]\n\n"
+                return StreamingResponse(generate(), media_type="text/event-stream", headers=headers)
+            else:
+                raise HTTPException(500, "Handler does not support streaming")
         else:
             return JSONResponse(result.model_dump(), headers=headers)
     except Exception as e:
@@ -232,39 +179,18 @@ async def _handle_completion(provider: str, body: CompletionRequest, request: Re
             "type": ErrorType.INTERNAL_ERROR,
             "message": str(e),
             "request_id": request_id,
-            "provider": provider
+            "provider": ""
         })
         raise HTTPException(500, detail=error.model_dump())
 
 
-@app.post("/v1/{provider}/completions")
-async def completions_path(
-    provider: str,
-    body: CompletionRequest,
-    request: Request,
-    authorization: Optional[str] = Header(None, alias="Authorization"),
-    x_end_user_id: Optional[str] = Header(None, alias="X-End-User-Id"),
-):
-    # Auth
-    settings = get_settings()
-    if not authorization or not authorization.startswith("Bearer "):
-        error = ErrorResponse(error={
-            "type": ErrorType.AUTH_ERROR,
-            "message": "Invalid authorization header",
-            "request_id": "",
-            "provider": provider
-        })
-        raise HTTPException(401, detail=error.model_dump())
-    token = authorization[7:]
 
-    return await _handle_completion(provider, body, request, x_end_user_id)
 
 
 @app.post("/v1/completions")
-async def completions_header(
+async def completions(
     body: CompletionRequest,
     request: Request,
-    x_provider: Optional[str] = Header(None, alias="X-Provider"),
     authorization: Optional[str] = Header(None, alias="Authorization"),
     x_end_user_id: Optional[str] = Header(None, alias="X-End-User-Id"),
 ):
@@ -280,13 +206,4 @@ async def completions_header(
         raise HTTPException(401, detail=error.model_dump())
     token = authorization[7:]
 
-    if not x_provider:
-        error = ErrorResponse(error={
-            "type": ErrorType.VALIDATION_ERROR,
-            "message": "provider not specified",
-            "request_id": "",
-            "provider": ""
-        })
-        raise HTTPException(400, detail=error.model_dump())
-
-    return await _handle_completion(x_provider, body, request, x_end_user_id)
+    return await _handle_completion(body, request, x_end_user_id)
