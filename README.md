@@ -2,6 +2,14 @@
 
 AIProxy is a unified proxy server for AI chat completion APIs, providing a consistent interface across multiple providers such as OpenAI, Gemini, Grok, and others. It supports both streaming and non-streaming responses, with a focus on extensibility and observability.
 
+## Development Notes
+
+This project is being developed live on YouTube, showcasing vibe coding techniques and tools. The implementation was done exclusively using Grok code fast, demonstrating efficient AI-assisted development workflows.
+
+### Models Used
+
+- **Grok**: Primary model for code generation and problem-solving
+
 ## Features
 
 - **Unified API**: Single HTTP interface for chat completions across providers
