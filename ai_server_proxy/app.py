@@ -48,7 +48,7 @@ async def _handle_chat_completion(body: ChatCompletionRequest, request: Request,
             if hasattr(result, '__aiter__'):
                 async def generate():
                     async for chunk in result:
-                        yield f"data: {chunk.json()}\n\n"
+                        yield f"data: {chunk.model_dump_json()}\n\n"
                     yield "data: [DONE]\n\n"
                 return StreamingResponse(generate(), media_type="text/event-stream", headers=headers)
             else:
@@ -167,7 +167,7 @@ async def _handle_completion(body: CompletionRequest, request: Request, x_end_us
             if hasattr(result, '__aiter__'):
                 async def generate():
                     async for chunk in result:
-                        yield f"data: {chunk.json()}\n\n"
+                        yield f"data: {chunk.model_dump_json()}\n\n"
                     yield "data: [DONE]\n\n"
                 return StreamingResponse(generate(), media_type="text/event-stream", headers=headers)
             else:
